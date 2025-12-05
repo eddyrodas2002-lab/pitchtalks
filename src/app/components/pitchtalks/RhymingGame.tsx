@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { hasBeenUsed, isName } from '@/app/lib/pitchtalks/wordValidation';
 import { findRhymes } from '@/app/lib/pitchtalks/rhymeChecker';
 import { SpeechRecognitionService } from '@/app/lib/pitchtalks/speechRecognition';
@@ -57,7 +57,7 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
     } else if (timerActive && timeLeft === 0) {
       handleTimeOut();
     }
-  }, [timerActive, timeLeft]);
+  }, [timerActive, timeLeft, handleTimeOut]);
 
   // Stop listening when timer runs out or game ends
   useEffect(() => {
@@ -80,27 +80,32 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
     setTimeLeft(30);
   };
 
-  const handleTimeOut = () => {
+  const handleTimeOut = useCallback(() => {
     setTimerActive(false);
     
     // Solo mode: Game over when time runs out
     if (playerCount === 1) {
       setGameOver(true);
-      setMessage(`Time's up! You found ${usedWords.length} rhyme${usedWords.length !== 1 ? 's' : ''}!`);
+      setUsedWords(prev => {
+        setMessage(`Time's up! You found ${prev.length} rhyme${prev.length !== 1 ? 's' : ''}!`);
+        return prev;
+      });
     } else {
       // Multiplayer: Eliminate player and continue
       setMessage(`Time's up! Player ${currentPlayer} is eliminated.`);
-      setEliminatedPlayers([...eliminatedPlayers, currentPlayer]);
-      
-      const remainingPlayers = getRemainingPlayers();
-      if (remainingPlayers.length <= 1) {
-        setGameOver(true);
-        setMessage(`Game Over! Player ${remainingPlayers[0]} wins!`);
-      } else {
-        moveToNextPlayer();
-      }
+      setEliminatedPlayers(prev => {
+        const newEliminated = [...prev, currentPlayer];
+        const remainingPlayers = Array.from({ length: playerCount }, (_, i) => i + 1).filter(p => !newEliminated.includes(p));
+        if (remainingPlayers.length <= 1) {
+          setGameOver(true);
+          setMessage(`Game Over! Player ${remainingPlayers[0]} wins!`);
+        } else {
+          moveToNextPlayer();
+        }
+        return newEliminated;
+      });
     }
-  };
+  }, [playerCount, currentPlayer, usedWords.length, eliminatedPlayers, moveToNextPlayer]);
 
   const getRemainingPlayers = () => {
     return Array.from({ length: playerCount }, (_, i) => i + 1).filter(
@@ -108,14 +113,14 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
     );
   };
 
-  const moveToNextPlayer = () => {
+  const moveToNextPlayer = useCallback(() => {
     const remaining = getRemainingPlayers();
     const currentIndex = remaining.indexOf(currentPlayer);
     const nextIndex = (currentIndex + 1) % remaining.length;
     setCurrentPlayer(remaining[nextIndex]);
     setTimerActive(true);
     setTimeLeft(30); // Reset to 30 seconds for next player
-  };
+  }, [playerCount, currentPlayer, eliminatedPlayers]);
 
   const handleStartListening = () => {
     if (!speechRecognitionRef.current || isListening) return;
@@ -360,7 +365,7 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label className="block text-green-700 font-semibold mb-2">
-              Player {currentPlayer}, enter a word that rhymes with "{targetWord}":
+              Player {currentPlayer}, enter a word that rhymes with &quot;{targetWord}&quot;:
             </label>
             <div className="flex gap-2">
               <input
@@ -396,10 +401,10 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
                   </p>
                   <ol className="text-xs text-green-600 list-decimal list-inside space-y-1">
                     <li>Click the <strong>🎤 Speak</strong> button</li>
-                    <li>Wait for "Listening..." message</li>
+                    <li>Wait for &quot;Listening...&quot; message</li>
                     <li>Speak your word clearly into your microphone</li>
                     <li>The word will appear in the text box automatically</li>
-                    <li>Click "Submit Rhyme" or speak again to change it</li>
+                    <li>Click &quot;Submit Rhyme&quot; or speak again to change it</li>
                   </ol>
                   <p className="text-xs text-gray-500 mt-2">
                     💡 Make sure your browser has microphone permissions enabled!

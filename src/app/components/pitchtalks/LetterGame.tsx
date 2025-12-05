@@ -160,7 +160,7 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
       } else if (word.length < 2) {
         setMessage('Word must be at least 2 letters long!');
       } else {
-        setMessage(`Word must start with the letter "${selectedLetter.toUpperCase()}"!`);
+        setMessage(`Word must start with the letter &quot;${selectedLetter.toUpperCase()}&quot;!`);
       }
       setInputWord('');
       return;
@@ -180,7 +180,7 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
 
     // Valid word!
     setUsedWords([...usedWords, word]);
-    setMessage(`✅ "${word}" accepted!`);
+    setMessage(`✅ &quot;${word}&quot; accepted!`);
     setInputWord('');
     
     // Solo mode: Don't move to next player, timer keeps running
@@ -357,7 +357,7 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
                 value={inputWord}
                 onChange={(e) => setInputWord(e.target.value.toLowerCase())}
                 className="flex-1 p-4 border-2 border-green-300 rounded-lg text-xl focus:outline-none focus:border-green-500"
-                placeholder={`Type a word starting with "${selectedLetter}"...`}
+                placeholder={`Type a word starting with &quot;${selectedLetter}&quot;...`}
                 disabled={gameOver || isListening}
               />
               {speechSupported && (
@@ -383,10 +383,10 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
                 </p>
                 <ol className="text-xs text-green-600 list-decimal list-inside space-y-1">
                   <li>Click the <strong>🎤 Speak</strong> button</li>
-                  <li>Wait for "Listening..." message</li>
+                  <li>Wait for &quot;Listening...&quot; message</li>
                   <li>Speak your word clearly into your microphone</li>
                   <li>The word will appear in the text box automatically</li>
-                  <li>Click "Submit Word" or speak again to change it</li>
+                  <li>Click &quot;Submit Word&quot; or speak again to change it</li>
                 </ol>
                 <p className="text-xs text-gray-500 mt-2">
                   💡 Make sure your browser has microphone permissions enabled!

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface PageProps {
   params: {
@@ -76,11 +77,14 @@ export default async function ProductDetailPage({ params }: PageProps) {
           </div>
 
           {product.imageUrl && (
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className="w-full h-64 object-cover rounded-lg mb-4"
-            />
+            <div className="relative w-full h-64 mb-4 rounded-lg overflow-hidden">
+              <Image
+                src={product.imageUrl}
+                alt={product.name}
+                fill
+                className="object-cover"
+              />
+            </div>
           )}
 
           {product.shortDescription && (
