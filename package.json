@@ -7,15 +7,13 @@
     "dev:next": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "node server.js",
+    "type-check": "tsc --noEmit",
     "lint": "next lint",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio",
-    "collect:blue-uas": "tsx scripts/collect-blue-uas.ts",
-    "collect:public": "tsx scripts/collect-public-products.ts",
-    "agent:analyze": "tsx scripts/run-agent.ts"
+    "db:studio": "prisma studio"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -24,10 +22,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
     "@prisma/client": "^5.0.0",
     "next": "^14.2.0",
-    "playwright": "^1.40.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "socket.io": "^4.7.2",

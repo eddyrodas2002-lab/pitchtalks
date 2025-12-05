@@ -37,15 +37,11 @@ export function generateRoomCode(): string {
 }
 
 export function createRoom(hostId: string, hostName: string): GameRoom {
-  const code = generateRoomCode();
+  let code = generateRoomCode();
   
   // Make sure code is unique
   while (rooms.has(code)) {
-    const newCode = generateRoomCode();
-    if (!rooms.has(newCode)) {
-      code = newCode;
-      break;
-    }
+    code = generateRoomCode();
   }
   
   const room: GameRoom = {

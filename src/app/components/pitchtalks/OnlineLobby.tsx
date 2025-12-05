@@ -65,6 +65,7 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
 
     on('game-started', (data) => {
       const socket = getSocket();
+      if (!socket.id) return;
       const player = data.room.players.find((p: any) => p.id === socket.id);
       if (player) {
         // Store room info and trigger game start
