@@ -1,0 +1,49 @@
+{
+  "name": "pitchtalks",
+  "version": "1.0.0",
+  "description": "Pitchtalks - Word Games",
+  "scripts": {
+    "dev": "node server.js",
+    "dev:next": "next dev -H 0.0.0.0",
+    "build": "next build",
+    "start": "node server.js",
+    "lint": "next lint",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "collect:blue-uas": "tsx scripts/collect-blue-uas.ts",
+    "collect:public": "tsx scripts/collect-public-products.ts",
+    "agent:analyze": "tsx scripts/run-agent.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "@prisma/client": "^5.0.0",
+    "next": "^14.2.0",
+    "playwright": "^1.40.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "socket.io": "^4.7.2",
+    "socket.io-client": "^4.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "prisma": "^5.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8.4.0",
+    "autoprefixer": "^10.4.0",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^14.2.0"
+  }
+}

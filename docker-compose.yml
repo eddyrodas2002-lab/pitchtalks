@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    container_name: american_made_web
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount your code so changes reflect immediately
+      - .:/app
+      # Exclude node_modules (use container's version)
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - .env
+    stdin_open: true
+    tty: true
+
+

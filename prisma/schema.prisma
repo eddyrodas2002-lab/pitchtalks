@@ -1,0 +1,120 @@
+// Prisma schema for American Made Products Database
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique @db.VarChar(100)
+  slug        String   @unique @db.VarChar(100)
+  description String?
+  icon        String?  @db.VarChar(50)
+  products    Product[]
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model VerificationStandard {
+  id          String    @id @default(uuid())
+  name        String    @unique @db.VarChar(100)
+  slug        String    @unique @db.VarChar(100)
+  description String    @db.Text
+  authority   String?   @db.VarChar(200)
+  websiteUrl  String?   @map("website_url") @db.Text
+  guidelines  String?    @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("verification_standards")
+}
+
+model Company {
+  id                String    @id @default(uuid())
+  name              String    @db.VarChar(200)
+  slug              String    @unique @db.VarChar(200)
+  description       String?   @db.Text
+  website           String?   @db.Text
+  logoUrl           String?   @map("logo_url") @db.Text
+  contactEmail      String?   @map("contact_email") @db.Text
+  contactPhone      String?   @map("contact_phone") @db.VarChar(50)
+  headquartersLocation String? @map("headquarters_location") @db.VarChar(200)
+  verificationStatus String   @default("pending") @map("verification_status") @db.VarChar(50)
+  verifiedAt        DateTime? @map("verified_at")
+  verifiedBy        String?   @map("verified_by") @db.Uuid
+  products          Product[]
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@map("companies")
+}
+
+model Product {
+  id                  String    @id @default(uuid())
+  name                String    @db.VarChar(200)
+  slug                String    @unique @db.VarChar(200)
+  description         String    @db.Text
+  shortDescription    String?   @map("short_description") @db.VarChar(500)
+  
+  // Relationships
+  companyId           String    @map("company_id") @db.Uuid
+  company             Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  categoryId          String?   @map("category_id") @db.Uuid
+  category            Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  
+  // Product details
+  productType         String?   @map("product_type") @db.VarChar(100)
+  industryTags        String[]  @map("industry_tags")
+  
+  // Verification
+  verificationStatus  String    @default("pending") @map("verification_status") @db.VarChar(50)
+  verificationStandards String[] @map("verification_standards")
+  verificationNotes   String?   @map("verification_notes") @db.Text
+  
+  // Files and links
+  specFileUrl         String?   @map("spec_file_url") @db.Text
+  specFileName        String?   @map("spec_file_name") @db.VarChar(255)
+  externalProductUrl  String?   @map("external_product_url") @db.Text
+  imageUrl            String?   @map("image_url") @db.Text
+  
+  // Additional info
+  useCases            String[]  @map("use_cases")
+  keyFeatures         String[]  @map("key_features")
+  certifications      String[]
+  
+  // Metadata
+  isFeatured          Boolean   @default(false) @map("is_featured")
+  viewCount           Int       @default(0) @map("view_count")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  createdBy           String?   @map("created_by") @db.Uuid
+  verifiedAt           DateTime? @map("verified_at")
+  verifiedBy          String?   @map("verified_by") @db.Uuid
+
+  @@index([companyId])
+  @@index([categoryId])
+  @@index([verificationStatus])
+  @@index([isFeatured])
+  @@map("products")
+}
+
+model Guideline {
+  id          String   @id @default(uuid())
+  title       String   @db.VarChar(200)
+  slug        String   @unique @db.VarChar(200)
+  content     String   @db.Text
+  category    String?  @db.VarChar(100)
+  orderIndex  Int      @default(0) @map("order_index")
+  isPublished Boolean  @default(false) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("guidelines")
+}
+
