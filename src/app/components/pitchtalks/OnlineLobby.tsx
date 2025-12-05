@@ -186,9 +186,9 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
               <p className="font-semibold text-blue-800 mb-2">📱 How to invite friends:</p>
               <ol className="text-sm text-blue-700 list-decimal list-inside space-y-1">
                 <li>Share the room code <strong>{room.code}</strong> with your friends</li>
-                <li>They go to the same website and click "Play Online with Friends"</li>
-                <li>They select "Join Room" and enter the code</li>
-                <li>Once everyone joins, click "Start Game" below</li>
+                <li>They go to the same website and click &quot;Play Online with Friends&quot;</li>
+                <li>They select &quot;Join Room&quot; and enter the code</li>
+                <li>Once everyone joins, click &quot;Start Game&quot; below</li>
               </ol>
             </div>
           )}
@@ -286,7 +286,7 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
             <div className="p-4 bg-green-50 border border-green-200 rounded-lg mb-4">
               <p className="font-semibold text-green-800 mb-2">🎮 Creating a room:</p>
               <p className="text-sm text-green-700">
-                You'll get a unique room code to share with friends. They can join using that code!
+                You&apos;ll get a unique room code to share with friends. They can join using that code!
               </p>
             </div>
             <div>
@@ -323,9 +323,9 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
         ) : (
           <div className="space-y-4">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-4">
-              <p className="font-semibold text-blue-800 mb-2">👥 Joining a friend's game?</p>
+              <p className="font-semibold text-blue-800 mb-2">👥 Joining a friend&apos;s game?</p>
               <p className="text-sm text-blue-700">
-                Ask your friend for the 6-character room code (like "ABC123"), then enter it below!
+                Ask your friend for the 6-character room code (like &quot;ABC123&quot;), then enter it below!
               </p>
             </div>
             <div>

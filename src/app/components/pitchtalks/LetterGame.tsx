@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { validateWord, isName, hasBeenUsed } from '@/app/lib/pitchtalks/wordValidation';
 import { SpeechRecognitionService } from '@/app/lib/pitchtalks/speechRecognition';
 
@@ -45,6 +45,48 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
     };
   }, []);
 
+  const getRemainingPlayers = useCallback(() => {
+    return Array.from({ length: playerCount }, (_, i) => i + 1).filter(
+      p => !eliminatedPlayers.includes(p)
+    );
+  }, [playerCount, eliminatedPlayers]);
+
+  const moveToNextPlayer = useCallback(() => {
+    const remaining = getRemainingPlayers();
+    const currentIndex = remaining.indexOf(currentPlayer);
+    const nextIndex = (currentIndex + 1) % remaining.length;
+    setCurrentPlayer(remaining[nextIndex]);
+    setTimerActive(true);
+    setTimeLeft(30); // Reset to 30 seconds for next player
+  }, [currentPlayer, getRemainingPlayers]);
+
+  const handleTimeOut = useCallback(() => {
+    setTimerActive(false);
+    
+    // Solo mode: Game over when time runs out
+    if (playerCount === 1) {
+      setGameOver(true);
+      setUsedWords(prev => {
+        setMessage(`Time's up! You found ${prev.length} word${prev.length !== 1 ? 's' : ''}!`);
+        return prev;
+      });
+    } else {
+      // Multiplayer: Eliminate player and continue
+      setMessage(`Time's up! Player ${currentPlayer} is eliminated.`);
+      setEliminatedPlayers(prev => {
+        const newEliminated = [...prev, currentPlayer];
+        const remainingPlayers = getRemainingPlayers();
+        if (remainingPlayers.length <= 1) {
+          setGameOver(true);
+          setMessage(`Game Over! Player ${remainingPlayers[0]} wins!`);
+        } else {
+          moveToNextPlayer();
+        }
+        return newEliminated;
+      });
+    }
+  }, [playerCount, currentPlayer, getRemainingPlayers, moveToNextPlayer]);
+
   useEffect(() => {
     if (timerActive && timeLeft > 0) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
@@ -52,7 +94,7 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
     } else if (timerActive && timeLeft === 0) {
       handleTimeOut();
     }
-  }, [timerActive, timeLeft]);
+  }, [timerActive, timeLeft, handleTimeOut]);
 
   // Stop listening when timer runs out or game ends
   useEffect(() => {
@@ -72,43 +114,6 @@ export default function LetterGame({ playerCount, onBack, isOnline = false, onli
     setGameStarted(true);
     setTimerActive(true);
     setTimeLeft(30);
-  };
-
-  const handleTimeOut = () => {
-    setTimerActive(false);
-    
-    // Solo mode: Game over when time runs out
-    if (playerCount === 1) {
-      setGameOver(true);
-      setMessage(`Time's up! You found ${usedWords.length} word${usedWords.length !== 1 ? 's' : ''}!`);
-    } else {
-      // Multiplayer: Eliminate player and continue
-      setMessage(`Time's up! Player ${currentPlayer} is eliminated.`);
-      setEliminatedPlayers([...eliminatedPlayers, currentPlayer]);
-      
-      const remainingPlayers = getRemainingPlayers();
-      if (remainingPlayers.length <= 1) {
-        setGameOver(true);
-        setMessage(`Game Over! Player ${remainingPlayers[0]} wins!`);
-      } else {
-        moveToNextPlayer();
-      }
-    }
-  };
-
-  const getRemainingPlayers = () => {
-    return Array.from({ length: playerCount }, (_, i) => i + 1).filter(
-      p => !eliminatedPlayers.includes(p)
-    );
-  };
-
-  const moveToNextPlayer = () => {
-    const remaining = getRemainingPlayers();
-    const currentIndex = remaining.indexOf(currentPlayer);
-    const nextIndex = (currentIndex + 1) % remaining.length;
-    setCurrentPlayer(remaining[nextIndex]);
-    setTimerActive(true);
-    setTimeLeft(30); // Reset to 30 seconds for next player
   };
 
   const handleStartListening = () => {

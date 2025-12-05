@@ -10,7 +10,7 @@ services:
       # Exclude node_modules (use container's version)
       - /app/node_modules
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=${NODE_ENV:-development}
     env_file:
       - .env
     stdin_open: true

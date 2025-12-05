@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node server.js",
     "dev:next": "next dev -H 0.0.0.0",
-    "build": "next build",
+    "build": "NODE_ENV=production pnpm exec next build",
+    "build:check": "pnpm type-check && pnpm lint && pnpm build",
     "start": "node server.js",
     "type-check": "tsc --noEmit",
     "lint": "next lint",

@@ -50,35 +50,20 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
     };
   }, []);
 
-  useEffect(() => {
-    if (timerActive && timeLeft > 0) {
-      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (timerActive && timeLeft === 0) {
-      handleTimeOut();
-    }
-  }, [timerActive, timeLeft, handleTimeOut]);
+  const getRemainingPlayers = useCallback(() => {
+    return Array.from({ length: playerCount }, (_, i) => i + 1).filter(
+      p => !eliminatedPlayers.includes(p)
+    );
+  }, [playerCount, eliminatedPlayers]);
 
-  // Stop listening when timer runs out or game ends
-  useEffect(() => {
-    if (gameOver || timeLeft === 0) {
-      handleStopListening();
-    }
-  }, [gameOver, timeLeft]);
-
-  useEffect(() => {
-    if (gameStarted && !gameOver && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [currentPlayer, gameStarted, gameOver]);
-
-  const startGame = () => {
-    const randomWord = RANDOM_WORDS[Math.floor(Math.random() * RANDOM_WORDS.length)];
-    setTargetWord(randomWord);
-    setGameStarted(true);
+  const moveToNextPlayer = useCallback(() => {
+    const remaining = getRemainingPlayers();
+    const currentIndex = remaining.indexOf(currentPlayer);
+    const nextIndex = (currentIndex + 1) % remaining.length;
+    setCurrentPlayer(remaining[nextIndex]);
     setTimerActive(true);
-    setTimeLeft(30);
-  };
+    setTimeLeft(30); // Reset to 30 seconds for next player
+  }, [currentPlayer, getRemainingPlayers]);
 
   const handleTimeOut = useCallback(() => {
     setTimerActive(false);
@@ -105,22 +90,45 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
         return newEliminated;
       });
     }
-  }, [playerCount, currentPlayer, usedWords.length, eliminatedPlayers, moveToNextPlayer]);
+  }, [playerCount, currentPlayer, moveToNextPlayer]);
 
-  const getRemainingPlayers = () => {
-    return Array.from({ length: playerCount }, (_, i) => i + 1).filter(
-      p => !eliminatedPlayers.includes(p)
-    );
-  };
+  const handleStopListening = useCallback(() => {
+    if (speechRecognitionRef.current) {
+      speechRecognitionRef.current.stopListening();
+      setIsListening(false);
+      setMessage('');
+    }
+  }, []);
 
-  const moveToNextPlayer = useCallback(() => {
-    const remaining = getRemainingPlayers();
-    const currentIndex = remaining.indexOf(currentPlayer);
-    const nextIndex = (currentIndex + 1) % remaining.length;
-    setCurrentPlayer(remaining[nextIndex]);
+  useEffect(() => {
+    if (timerActive && timeLeft > 0) {
+      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+      return () => clearTimeout(timer);
+    } else if (timerActive && timeLeft === 0) {
+      handleTimeOut();
+    }
+  }, [timerActive, timeLeft, handleTimeOut]);
+
+  // Stop listening when timer runs out or game ends
+  useEffect(() => {
+    if (gameOver || timeLeft === 0) {
+      handleStopListening();
+    }
+  }, [gameOver, timeLeft, handleStopListening]);
+
+  useEffect(() => {
+    if (gameStarted && !gameOver && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [currentPlayer, gameStarted, gameOver]);
+
+  const startGame = () => {
+    const randomWord = RANDOM_WORDS[Math.floor(Math.random() * RANDOM_WORDS.length)];
+    setTargetWord(randomWord);
+    setGameStarted(true);
     setTimerActive(true);
-    setTimeLeft(30); // Reset to 30 seconds for next player
-  }, [playerCount, currentPlayer, eliminatedPlayers]);
+    setTimeLeft(30);
+  };
 
   const handleStartListening = () => {
     if (!speechRecognitionRef.current || isListening) return;
@@ -139,14 +147,6 @@ export default function RhymingGame({ playerCount, onBack, isOnline = false, onl
         setMessage(`❌ ${error}`);
       }
     );
-  };
-
-  const handleStopListening = () => {
-    if (speechRecognitionRef.current) {
-      speechRecognitionRef.current.stopListening();
-      setIsListening(false);
-      setMessage('');
-    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
