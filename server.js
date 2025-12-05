@@ -5,7 +5,8 @@ const next = require('next');
 const { Server } = require('socket.io');
 
 const dev = process.env.NODE_ENV !== 'production';
-const hostname = process.env.HOSTNAME || '0.0.0.0';
+// Always bind to 0.0.0.0 in Docker to accept connections from host
+const hostname = '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
 
 const app = next({ dev, hostname, port });
@@ -252,8 +253,9 @@ app.prepare().then(() => {
       console.error(err);
       process.exit(1);
     })
-    .listen(port, () => {
-      console.log(`> Ready on http://${hostname}:${port}`);
+    .listen(port, hostname, () => {
+      // Show localhost in the log for user convenience, even though we bind to 0.0.0.0
+      console.log(`> Ready on http://localhost:${port}`);
       console.log(`> Socket.io server running`);
     });
 });
