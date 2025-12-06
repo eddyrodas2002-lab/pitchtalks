@@ -118,3 +118,24 @@ model Guideline {
   @@map("guidelines")
 }
 
+model GameRoom {
+  id                String   @id @default(uuid())
+  code              String   @unique @db.VarChar(6)
+  hostId            String   @map("host_id") @db.VarChar(255)
+  players           Json     // Array of player objects
+  gameMode          String?  @map("game_mode") @db.VarChar(50)
+  gameState         String   @default("waiting") @map("game_state") @db.VarChar(50)
+  usedWords         String[] @map("used_words")
+  currentPlayerIndex Int      @default(0) @map("current_player_index")
+  timeLeft          Int      @default(30) @map("time_left")
+  timerActive       Boolean  @default(false) @map("timer_active")
+  selectedLetter    String?  @map("selected_letter") @db.VarChar(1)
+  targetWord        String?  @map("target_word") @db.VarChar(100)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([code])
+  @@index([gameState])
+  @@map("game_rooms")
+}
+

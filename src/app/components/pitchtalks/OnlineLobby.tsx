@@ -1,7 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { getSocket, emit, on, off, disconnectSocket } from '@/lib/pitchtalks/socketClient';
+import { useState, useEffect, useRef } from 'react';
+import {
+  createRoom,
+  joinRoom,
+  leaveRoom,
+  startGame,
+  subscribeToRoom,
+  unsubscribeFromRoom,
+  setPlayerReady,
+  type GameRoom,
+  type Player,
+} from '@/lib/pitchtalks/realtimeClient';
 
 interface OnlineLobbyProps {
   onBack: () => void;
@@ -12,87 +22,70 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
   const [mode, setMode] = useState<'create' | 'join' | null>(null);
   const [roomCode, setRoomCode] = useState<string>('');
   const [playerName, setPlayerName] = useState<string>('');
-  const [room, setRoom] = useState<any>(null);
+  const [room, setRoom] = useState<GameRoom | null>(null);
   const [error, setError] = useState<string>('');
-  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [playerId, setPlayerId] = useState<string>('');
+  const subscriptionRef = useRef<ReturnType<typeof subscribeToRoom> | null>(null);
 
+  // Generate playerId once
   useEffect(() => {
-    const socket = getSocket();
-    
-    socket.on('connect', () => {
-      setIsConnected(true);
-      console.log('Connected to server');
-      setError('');
-    });
+    if (!playerId) {
+      setPlayerId(crypto.randomUUID());
+    }
+  }, [playerId]);
 
-    socket.on('disconnect', () => {
-      setIsConnected(false);
-      console.log('Disconnected from server');
-    });
+  // Subscribe to room changes when room exists
+  useEffect(() => {
+    if (!room?.code) return;
 
-    socket.on('connect_error', (error) => {
-      console.error('Connection error:', error);
-      setError('Failed to connect to server. Please refresh the page.');
-      setIsConnected(false);
-    });
-
-    on('room-created', (data) => {
-      setRoom(data.room);
-      setError('');
-    });
-
-    on('room-joined', (data) => {
-      setRoom(data.room);
-      setError('');
-    });
-
-    on('join-error', (data) => {
-      setError(data.message);
-    });
-
-    on('player-joined', (data) => {
-      setRoom(data.room);
-    });
-
-    on('player-left', (data) => {
-      if (data.room) {
-        setRoom(data.room);
-      } else {
-        setError('Room was closed by host');
-        setRoom(null);
-      }
-    });
-
-    on('game-started', (data) => {
-      const socket = getSocket();
-      if (!socket.id) return;
-      const player = data.room.players.find((p: any) => p.id === socket.id);
-      if (player) {
-        // Store room info and trigger game start
-        onStartGame(data.room.code, socket.id, player.isHost);
-        // The parent component will handle showing the game
-      }
+    subscriptionRef.current = subscribeToRoom(room.code, {
+      onRoomUpdate: (updatedRoom) => {
+        setRoom(updatedRoom);
+        setError('');
+      },
+      onPlayerJoined: (player, updatedRoom) => {
+        setRoom(updatedRoom);
+      },
+      onPlayerLeft: (leftPlayerId, updatedRoom) => {
+        if (updatedRoom) {
+          setRoom(updatedRoom);
+        } else {
+          setError('Room was closed by host');
+          setRoom(null);
+        }
+      },
+      onGameStarted: (updatedRoom) => {
+        const currentPlayer = (updatedRoom.players as Player[]).find((p) => p.id === playerId);
+        if (currentPlayer) {
+          onStartGame(updatedRoom.code, playerId, currentPlayer.isHost);
+        }
+      },
     });
 
     return () => {
-      off('room-created');
-      off('room-joined');
-      off('join-error');
-      off('player-joined');
-      off('player-left');
-      off('game-started');
+      if (subscriptionRef.current) {
+        unsubscribeFromRoom();
+      }
     };
-  }, [onStartGame]);
+  }, [room?.code, playerId, onStartGame]);
 
-  const handleCreateRoom = () => {
+  const handleCreateRoom = async () => {
     if (!playerName.trim()) {
       setError('Please enter your name');
       return;
     }
-    emit('create-room', { playerName: playerName.trim() });
+    try {
+      const newRoom = await createRoom(playerName.trim(), playerId);
+      setRoom(newRoom);
+      setRoomCode(newRoom.code);
+      setError('');
+    } catch (err) {
+      setError('Failed to create room. Please try again.');
+      console.error(err);
+    }
   };
 
-  const handleJoinRoom = () => {
+  const handleJoinRoom = async () => {
     if (!playerName.trim()) {
       setError('Please enter your name');
       return;
@@ -101,51 +94,49 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
       setError('Please enter a room code');
       return;
     }
-    emit('join-room', { code: roomCode.trim().toUpperCase(), playerName: playerName.trim() });
+    try {
+      const joinedRoom = await joinRoom(roomCode.trim().toUpperCase(), playerName.trim(), playerId);
+      setRoom(joinedRoom);
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Failed to join room. Please check the room code.');
+      console.error(err);
+    }
   };
 
-  const handleStartGame = (gameMode: 'letter' | 'rhyming') => {
-    if (!room) return;
-    
-    const socket = getSocket();
-    if (room.hostId !== socket.id) {
+  const handleStartGame = async (gameMode: 'letter' | 'rhyming') => {
+    if (!room || !playerId) return;
+
+    const currentPlayer = (room.players as Player[]).find((p) => p.id === playerId);
+    if (!currentPlayer?.isHost) {
       setError('Only the host can start the game');
       return;
     }
 
-    emit('start-game', { 
-      code: room.code, 
-      gameMode,
-      // selectedLetter and targetWord will be set when game actually starts
-    });
-  };
-
-  const handleLeaveRoom = () => {
-    if (room) {
-      emit('leave-room', { code: room.code });
-      setRoom(null);
-      setRoomCode('');
+    try {
+      await startGame(room.code, gameMode, playerId);
+    } catch (err) {
+      setError('Failed to start game. Please try again.');
+      console.error(err);
     }
   };
 
-  if (!isConnected) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <div className="bg-white rounded-lg shadow-lg p-8 border-2 border-green-200">
-          <h2 className="text-3xl font-bold text-green-700 mb-4 text-center">
-            Connecting...
-          </h2>
-          <p className="text-center text-gray-600">
-            Please wait while we connect to the game server.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const handleLeaveRoom = async () => {
+    if (room && playerId) {
+      try {
+        await leaveRoom(room.code, playerId);
+        unsubscribeFromRoom();
+        setRoom(null);
+        setRoomCode('');
+        setError('');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
 
   if (room) {
-    const socket = getSocket();
-    const currentPlayer = room.players.find((p: any) => p.id === socket.id);
+    const currentPlayer = (room.players as Player[]).find((p) => p.id === playerId);
     const isHost = currentPlayer?.isHost || false;
 
     return (
@@ -171,7 +162,7 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
                   </p>
                 )}
               </div>
-              <p className="text-gray-600 mt-3">Players: {room.players.length}/4</p>
+              <p className="text-gray-600 mt-3">Players: {(room.players as Player[]).length}/4</p>
             </div>
             <button
               onClick={handleLeaveRoom}
@@ -196,7 +187,7 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
           <div className="mb-4">
             <h3 className="font-semibold text-green-700 mb-2">Players:</h3>
             <div className="space-y-2">
-              {room.players.map((player: any) => (
+              {(room.players as Player[]).map((player) => (
                 <div
                   key={player.id}
                   className={`p-3 rounded-lg border-2 ${
@@ -216,7 +207,7 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
             </div>
           </div>
 
-          {isHost && room.players.length > 1 && (
+          {isHost && (room.players as Player[]).length > 1 && (
             <div className="space-y-2">
               <p className="font-semibold text-green-700 mb-2">Start Game:</p>
               <div className="flex gap-2">
@@ -242,7 +233,7 @@ export default function OnlineLobby({ onBack, onStartGame }: OnlineLobbyProps) {
             </p>
           )}
 
-          {room.players.length === 1 && (
+          {(room.players as Player[]).length === 1 && (
             <p className="text-gray-600 text-center">
               Waiting for other players to join...
             </p>
