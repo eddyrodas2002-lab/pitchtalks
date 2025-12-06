@@ -7,6 +7,8 @@ import GameModeSelector from '@/app/components/pitchtalks/GameModeSelector';
 import OnlineLobby from '@/app/components/pitchtalks/OnlineLobby';
 import HideNavigation from '@/app/components/pitchtalks/HideNavigation';
 
+export const dynamic = 'force-dynamic';
+
 export type GameMode = 'letter' | 'rhyming' | null;
 export type PlayMode = 'local' | 'online' | null;
 
