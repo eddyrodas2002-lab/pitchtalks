@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "description": "Pitchtalks - Word Games",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "node server.js",
     "dev:next": "next dev -H 0.0.0.0",
     "dev:socket": "node socket-server.js",
-    "build": "NODE_ENV=production pnpm exec next build",
+    "build": "pnpm db:generate && NODE_ENV=production pnpm exec next build",
     "build:check": "pnpm type-check && pnpm lint && pnpm build",
     "start": "node server.js",
     "start:socket": "node socket-server.js",
