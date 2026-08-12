@@ -1,71 +1,32 @@
-# Pitchtalks - Word Games
+# React + TypeScript + Vite
 
-A fun word game platform where you can play letter games and rhyming challenges with friends or solo!
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## Features
+Currently, two official plugins are available:
 
-- 🎮 **Letter Game**: Pick a letter and take turns saying words that start with it
-- 🎵 **Rhyming Game**: Rhyme with random words - last person standing wins!
-- 🎤 **Voice Input**: Speak your words using your microphone (or type)
-- 👥 **Multiplayer**: Play with 1-4 players
-- ⏱️ **Timer**: 30-second countdown per turn
-- ✅ **Smart Validation**: Only valid words accepted, no repeats, no names
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## Docker Setup
+## React Compiler
 
-This project uses Docker to run Node.js and pnpm in a containerized environment.
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-### Prerequisites
+## Expanding the Oxlint configuration
 
-1. **Install Docker Desktop for Windows**
-   - Download from: https://www.docker.com/products/docker-desktop/
-   - Run the installer and follow the setup wizard
-   - Restart your computer if prompted
-   - Make sure Docker Desktop is running (you'll see a whale icon in your system tray)
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
 
-### Getting Started
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+```
 
-1. **Verify Docker is installed:**
-   ```bash
-   docker --version
-   docker-compose --version
-   ```
-
-2. **Build and start the container:**
-   ```bash
-   docker-compose up --build
-   ```
-
-3. **Run commands in the container:**
-   ```bash
-   # Install dependencies (when you add them)
-   docker-compose run web pnpm install
-   
-   # Run development server
-   docker-compose run web pnpm dev
-   
-   # Or start an interactive shell
-   docker-compose run web sh
-   ```
-
-4. **Stop the container:**
-   ```bash
-   docker-compose down
-   ```
-
-### Quick Commands
-
-- **Start container in background:** `docker-compose up -d`
-- **View logs:** `docker-compose logs -f`
-- **Execute command in container:** `docker-compose exec web <command>`
-- **Remove everything:** `docker-compose down -v`
-
-### Next Steps
-
-Once Docker is running, you can:
-1. Choose a web framework (React, Vue, Next.js, etc.)
-2. Initialize your project
-3. Start building your website!
-
-
-
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
