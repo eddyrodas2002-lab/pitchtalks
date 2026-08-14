@@ -9,6 +9,8 @@ export type Screen =
 export type Settings = {
   turnSeconds: number
   soundEnabled: boolean
+  musicEnabled: boolean
+  musicVolume: number
 }
 
 export type Player = {
@@ -44,6 +46,8 @@ export type GameState = {
 export const DEFAULT_SETTINGS: Settings = {
   turnSeconds: 20,
   soundEnabled: true,
+  musicEnabled: true,
+  musicVolume: 70,
 }
 
 export const SETTINGS_KEY = 'pitchtalks-settings'

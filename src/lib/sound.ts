@@ -1,10 +1,17 @@
 let audioCtx: AudioContext | null = null
 
-function ctx() {
+export function getAudioContext() {
   if (!audioCtx) {
     audioCtx = new AudioContext()
   }
+  if (audioCtx.state === 'suspended') {
+    void audioCtx.resume()
+  }
   return audioCtx
+}
+
+function ctx() {
+  return getAudioContext()
 }
 
 function tone(

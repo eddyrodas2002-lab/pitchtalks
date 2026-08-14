@@ -57,6 +57,38 @@ export function SettingsScreen({
           />
         </label>
 
+        <label className="setting-row setting-toggle">
+          <div>
+            <span className="setting-label">Background music</span>
+            <span className="setting-hint">Soft music while you play</span>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.musicEnabled}
+            onChange={(e) => onChange({ musicEnabled: e.target.checked })}
+          />
+        </label>
+
+        <label className="setting-row">
+          <div>
+            <span className="setting-label">Music volume</span>
+          </div>
+          <div className="setting-control">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={settings.musicVolume}
+              disabled={!settings.musicEnabled}
+              onChange={(e) =>
+                onChange({ musicVolume: Number(e.target.value) })
+              }
+            />
+            <output className="setting-value">{settings.musicVolume}</output>
+          </div>
+        </label>
+
         <button type="button" className="btn btn-ghost" onClick={onReset}>
           Reset to defaults
         </button>

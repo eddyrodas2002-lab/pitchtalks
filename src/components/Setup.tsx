@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadDictionary } from '../lib/dictionary'
 import { assignDistinctColors } from '../lib/game'
+import { ensureMicPermission, isMicSupported } from '../lib/speech'
 
 type Props = {
   onStart: (names: string[], colors: string[]) => void
@@ -64,6 +65,9 @@ export function Setup({
   async function handleStart() {
     if (!canStart || hasDupes || starting) return
     setStarting(true)
+    if (isMicSupported()) {
+      await ensureMicPermission()
+    }
     await loadDictionary()
     onStart(
       trimmed.map((p) => p.name),

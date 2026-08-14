@@ -8,6 +8,7 @@ import { ThemeSelect } from './components/ThemeSelect'
 import { getTheme, pickStarter, starterWords } from './data/themes'
 import { useSettings } from './hooks/useSettings'
 import { createPlayers } from './lib/game'
+import { useBackgroundMusic } from './lib/music'
 import type { GameState, Screen } from './types'
 import type { ThemeId } from './data/themes'
 import './App.css'
@@ -41,6 +42,7 @@ function freshGame(config: RoundConfig): GameState {
 
 export default function App() {
   const { settings, setSettings, resetSettings } = useSettings()
+  useBackgroundMusic(settings.musicEnabled, settings.musicVolume)
   const [screen, setScreen] = useState<Screen>('home')
   const [themeId, setThemeId] = useState<ThemeId>('animals')
   const [starter, setStarter] = useState('')

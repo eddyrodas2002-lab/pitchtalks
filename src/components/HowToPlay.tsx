@@ -24,8 +24,8 @@ export function HowToPlay({ onBack }: Props) {
             <div>
               <h3>Theme + one word</h3>
               <p>
-                Pick a theme, then add exactly one real word per turn (type or
-                mic).
+                Pick a theme, then add exactly one real word per turn. The mic
+                listens automatically — or type if you prefer.
               </p>
             </div>
           </li>

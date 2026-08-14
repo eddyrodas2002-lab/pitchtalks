@@ -723,9 +723,25 @@
   box-shadow: inset 0 0 0 2px rgba(255, 247, 240, 0.85);
 }
 
+.flash-out {
+  background: #9f1239;
+}
+
+.roster.compact .roster-why {
+  font-weight: 650;
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  opacity: 0.9;
+  text-decoration: none;
+}
+
 .roster.compact li.is-out {
-  opacity: 0.4;
-  text-decoration: line-through;
+  opacity: 0.72;
+  text-decoration: none;
+}
+
+.roster.compact li.is-out .roster-why {
+  text-decoration: none;
 }
 
 .player-swatch {
@@ -834,6 +850,7 @@
   line-height: 1.45;
   box-shadow: var(--shadow);
   text-align: left;
+  word-spacing: 0.12em;
 }
 
 .game-actions {

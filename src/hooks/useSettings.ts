@@ -16,6 +16,17 @@ function loadSettings(): Settings {
         typeof parsed.soundEnabled === 'boolean'
           ? parsed.soundEnabled
           : DEFAULT_SETTINGS.soundEnabled,
+      musicEnabled:
+        typeof parsed.musicEnabled === 'boolean'
+          ? parsed.musicEnabled
+          : DEFAULT_SETTINGS.musicEnabled,
+      musicVolume: clamp(
+        Number.isFinite(Number(parsed.musicVolume))
+          ? Number(parsed.musicVolume)
+          : DEFAULT_SETTINGS.musicVolume,
+        0,
+        100,
+      ),
     }
   } catch {
     return DEFAULT_SETTINGS
@@ -38,6 +49,9 @@ export function useSettings() {
       const next = { ...prev, ...patch }
       if (typeof next.turnSeconds === 'number') {
         next.turnSeconds = clamp(next.turnSeconds, 5, 60)
+      }
+      if (typeof next.musicVolume === 'number') {
+        next.musicVolume = clamp(next.musicVolume, 0, 100)
       }
       return next
     })

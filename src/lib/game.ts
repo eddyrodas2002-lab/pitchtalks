@@ -200,7 +200,7 @@ export function eliminate(
 export function reasonLabel(reason: Player['outReason']) {
   switch (reason) {
     case 'timeout':
-      return 'Timed out'
+      return 'Ran out of time'
     case 'repeat':
       return 'Repeated a word'
     case 'grammar':

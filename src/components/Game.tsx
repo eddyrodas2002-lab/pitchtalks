@@ -10,12 +10,18 @@ import {
   advanceTurn,
   eliminate,
   isRepeat,
+  reasonLabel,
 } from '../lib/game'
 import { checkWord, loadDictionary } from '../lib/dictionary'
 import { getTheme } from '../data/themes'
 import { celebrateWin } from '../lib/celebrate'
-import { isSpeechSupported, listenForWord } from '../lib/speech'
+import {
+  isMicSupported,
+  listenForWord,
+  type ListenProgress,
+} from '../lib/speech'
 import { playOut, playSubmit, playTick, playWin } from '../lib/sound'
+import { setMusicDuck } from '../lib/music'
 import type { GameState, Settings } from '../types'
 import type { ThemeId } from '../data/themes'
 
@@ -45,11 +51,15 @@ export function Game({
   const [flash, setFlash] = useState<string | null>(null)
   const [dictReady, setDictReady] = useState(false)
   const [listening, setListening] = useState(false)
-  const [micAvailable] = useState(() => isSpeechSupported())
+  const [transcribing, setTranscribing] = useState(false)
+  const [micAvailable] = useState(() => isMicSupported())
   const inputRef = useRef<HTMLInputElement>(null)
   const wonSoundPlayed = useRef(false)
   const timingOut = useRef(false)
-  const stopListenRef = useRef<(() => void) | null>(null)
+  const listenGenRef = useRef(0)
+  const stopListenRef = useRef<{ stop: () => void; abort: () => void } | null>(
+    null,
+  )
   const stateRef = useRef(state)
   const turnLimitRef = useRef(turnLimit)
   const spokenRef = useRef(spokenThisRound)
@@ -77,17 +87,34 @@ export function Game({
   }, [])
 
   useEffect(() => {
-    stopListenRef.current?.()
+    const gen = ++listenGenRef.current
+    stopListenRef.current?.abort()
     stopListenRef.current = null
     setListening(false)
+    setTranscribing(false)
 
     if (winner || !dictReady) return
     timingOut.current = false
     setSecondsLeft(turnLimit)
     setDraft('')
-    const t = window.setTimeout(() => inputRef.current?.focus(), 50)
-    return () => clearTimeout(t)
-  }, [turnKey, turnLimit, winner, dictReady])
+    const focusT = window.setTimeout(() => inputRef.current?.focus(), 50)
+    const listenT = window.setTimeout(() => {
+      if (micAvailable) void runAutoListen(gen)
+    }, 120)
+    return () => {
+      listenGenRef.current += 1
+      stopListenRef.current?.abort()
+      window.clearTimeout(focusT)
+      window.clearTimeout(listenT)
+    }
+  }, [turnKey, turnLimit, winner, dictReady, micAvailable])
+
+  useEffect(() => {
+    return () => {
+      listenGenRef.current += 1
+      stopListenRef.current?.abort()
+    }
+  }, [])
 
   useEffect(() => {
     if (winner) {
@@ -99,20 +126,19 @@ export function Game({
       return
     }
 
-    if (!dictReady) return
+    if (!dictReady || transcribing) return
 
     if (secondsLeft <= 0) {
       if (timingOut.current) return
       timingOut.current = true
       const player = current
       if (settings.soundEnabled) playOut()
-      setFlash(`${player.name} is out — timed out`)
       setState((s) =>
         eliminate(
           s,
           s.players[s.currentIndex].id,
           'timeout',
-          `${player.name} timed out`,
+          `${player.name} is out: they didn’t say a word before time ran out (${turnLimitRef.current}s).`,
         ),
       )
       return
@@ -123,51 +149,49 @@ export function Game({
       if (settings.soundEnabled && secondsLeft <= 5) playTick()
     }, 1000)
     return () => clearTimeout(id)
-  }, [secondsLeft, winner, current, settings.soundEnabled, dictReady])
+  }, [secondsLeft, winner, current, settings.soundEnabled, dictReady, transcribing])
 
   useEffect(() => {
-    if (!flash) return
-    const id = window.setTimeout(() => setFlash(null), 2200)
+    if (!flash || transcribing) return
+    const id = window.setTimeout(() => setFlash(null), 2800)
     return () => clearTimeout(id)
-  }, [flash])
+  }, [flash, transcribing])
 
   useEffect(() => {
-    return () => {
-      stopListenRef.current?.()
-    }
-  }, [])
+    setMusicDuck(listening || transcribing)
+    return () => setMusicDuck(false)
+  }, [listening, transcribing])
 
   function submitWord(raw?: string) {
     const s = stateRef.current
     const player = s.players[s.currentIndex]
-    if (s.winnerId || !player || player.out || !dictReady) return
+    if (s.winnerId || !player || player.out || !dictReady) return false
     const word = (raw ?? draft).trim()
-    if (!word) return
+    if (!word) return false
 
     const check = checkWord(word)
     if (check === 'chars') {
       setFlash('Letters only — no numbers or symbols')
-      return
+      return false
     }
     if (check !== 'ok') {
       setDraft(word)
       setFlash(`“${word}” isn’t in the word list — try again`)
-      return
+      return false
     }
 
     if (isRepeat(s.words, word)) {
       if (settings.soundEnabled) playOut()
-      setFlash(`${player.name} is out — “${word}” was already used. Next player!`)
       setState((prev) =>
         eliminate(
           prev,
           player.id,
           'repeat',
-          `${player.name} repeated “${word}”`,
+          `${player.name} is out: “${word}” was already in the sentence.`,
         ),
       )
       setDraft('')
-      return
+      return true
     }
 
     if (settings.soundEnabled) playSubmit()
@@ -208,59 +232,96 @@ export function Game({
       }
     })
     setDraft('')
+    return true
+  }
+
+  function flashForProgress(phase: ListenProgress) {
+    if (phase === 'transcribing') {
+      setTranscribing(true)
+      setFlash('Got it — figuring out the word…')
+    } else if (phase === 'permission') {
+      setFlash('Allow microphone access…')
+    } else {
+      setTranscribing(false)
+      setFlash('Listening… say one word')
+    }
+  }
+
+  async function runAutoListen(gen: number) {
+    if (!micAvailable || winner) return
+    setListening(true)
+
+    while (listenGenRef.current === gen) {
+      const session = listenForWord({ onProgress: flashForProgress })
+      stopListenRef.current = { stop: session.stop, abort: session.abort }
+      const result = await session.done
+      if (listenGenRef.current !== gen) return
+      stopListenRef.current = null
+      setTranscribing(false)
+
+      if (result.ok) {
+        const accepted = submitWord(result.word)
+        if (accepted) {
+          setListening(false)
+          return
+        }
+        continue
+      }
+      if (result.error === 'not-allowed') {
+        setListening(false)
+        setFlash('Mic blocked — allow microphone access, or type instead')
+        return
+      }
+      if (result.error === 'unavailable') {
+        setListening(false)
+        setFlash('No mic found — type your word instead')
+        return
+      }
+      if (result.error === 'not-configured') {
+        setListening(false)
+        setFlash('Speech isn’t set up on the server — type instead')
+        return
+      }
+      if (result.error === 'unsupported' || result.error === 'model-failed') {
+        setListening(false)
+        setFlash('Speech isn’t available — type your word instead')
+        return
+      }
+      if (result.error === 'aborted') {
+        setListening(false)
+        return
+      }
+      setFlash('Listening… say one word')
+    }
+    setListening(false)
   }
 
   async function toggleMic() {
     if (!micAvailable || !dictReady || winner) return
 
     if (listening) {
-      stopListenRef.current?.()
+      listenGenRef.current += 1
+      stopListenRef.current?.abort()
       stopListenRef.current = null
       setListening(false)
+      setTranscribing(false)
+      setFlash('Mic paused — tap to listen again')
       return
     }
 
-    setListening(true)
-    setFlash('Listening… say one word')
-    const session = listenForWord()
-    stopListenRef.current = session.stop
-
-    const result = await session.done
-    stopListenRef.current = null
-    setListening(false)
-
-    if (result.ok) {
-      setDraft(result.word)
-      submitWord(result.word)
-      return
-    }
-
-    if (result.error === 'aborted' || result.error === 'ended') return
-    if (result.error === 'not-allowed') {
-      setFlash('Mic blocked — allow microphone access, or type instead')
-      return
-    }
-    if (result.error === 'no-speech' || result.error === 'empty') {
-      setFlash('Didn’t catch that — tap the mic and try again')
-      return
-    }
-    if (result.error === 'unsupported') {
-      setFlash('Speech isn’t supported in this browser — type instead')
-      return
-    }
-    setFlash('Mic hiccup — type your word instead')
+    const gen = ++listenGenRef.current
+    await runAutoListen(gen)
   }
 
   function callGrammar() {
     if (winner || !current || current.out) return
     if (settings.soundEnabled) playOut()
-    setFlash(`${current.name} is out — grammar foul`)
     setState((s) =>
       eliminate(
         s,
         current.id,
         'grammar',
-        `${current.name} got a grammar foul`,
+        `${current.name} is out: grammar foul — the sentence didn’t make sense.`,
       ),
     )
   }
@@ -321,6 +382,7 @@ export function Game({
                 </span>
                 <span className="roster-words">
                   {count} {count === 1 ? 'word' : 'words'}
+                  {p.out ? ` · ${reasonLabel(p.outReason)}` : ''}
                 </span>
               </li>
             )
@@ -358,6 +420,11 @@ export function Game({
         <span className="alive-count">{alive.length} in</span>
       </header>
 
+      {state.lastOutMessage && (
+        <div className="flash flash-out" role="status">
+          {state.lastOutMessage}
+        </div>
+      )}
       {flash && (
         <div className="flash" role="status">
           {flash}
@@ -442,7 +509,7 @@ export function Game({
             !dictReady
               ? 'Loading words…'
               : micAvailable
-                ? 'Type or tap mic'
+                ? 'Speak or type'
                 : 'Type one word'
           }
           value={draft}
@@ -466,10 +533,14 @@ export function Game({
         </button>
       </div>
 
+      {micAvailable && (
+        <p className="mic-hint">
+          Mic listens each turn. Tap the mic to pause.
+        </p>
+      )}
       {!micAvailable && (
         <p className="mic-hint">
-          Mic needs Chrome or Edge — Firefox doesn’t support speech recognition.
-          Typing still works.
+          This browser can&apos;t use the mic — typing still works.
         </p>
       )}
 
@@ -503,6 +574,9 @@ export function Game({
               aria-hidden
             />
             {p.name}
+            {p.out ? (
+              <span className="roster-why">{reasonLabel(p.outReason)}</span>
+            ) : null}
           </li>
         ))}
       </ul>
